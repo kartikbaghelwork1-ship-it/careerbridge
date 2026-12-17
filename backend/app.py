@@ -1,5 +1,6 @@
 """Single-origin Flask API + frontend; SQLite database, per-account workspace."""
 import hashlib, hmac, json, secrets, sqlite3, time
+from urllib.parse import unquote
 from flask import Flask, request, jsonify, send_from_directory
 from . import core
 
@@ -9,7 +10,7 @@ def create_app(db_path=None, testing=False):
     with core.connection() as c:
         c.execute('CREATE TABLE IF NOT EXISTS auth_attempts (attempt_key TEXT PRIMARY KEY, failures INTEGER NOT NULL, window_start INTEGER NOT NULL)')
     app=Flask(__name__,static_folder=None)
-    app.config.update(TESTING=testing,MAX_CONTENT_LENGTH=150000)
+    app.config.update(TESTING=testing,MAX_CONTENT_LENGTH=1000000)
     secure=core.os.environ.get('SECURE_COOKIES','false').lower()=='true'
     def response(data,status=200): return jsonify(data),status
     def user():
@@ -50,6 +51,8 @@ def create_app(db_path=None, testing=False):
         email=data.get('email','');password=data.get('password','')
         if not isinstance(email,str) or not isinstance(password,str):return response({'error':'Enter email and password.'},400)
         email=email.strip().lower()
+        try:(email+password).encode()
+        except UnicodeEncodeError:return response({'error':'Valid email and 10–128 character password required.'},400)
         if len(email)>254 or '@' not in email or '.' not in email.split('@')[-1] or any(x.isspace() for x in email) or not 10<=len(password)<=128:return response({'error':'Valid email and 10–128 character password required.'},400)
         ratekey=hashlib.sha256((request.remote_addr or 'unknown').encode()).hexdigest();now=int(time.time())
         with core.connection() as c:
@@ -71,14 +74,17 @@ def create_app(db_path=None, testing=False):
         res=jsonify({'email':email});res.set_cookie('cb_session',token,max_age=604800,secure=secure,httponly=True,samesite='Strict');return res
     @app.get('/api/auth/me')
     def me():
-        who=user();return response({'email':who[1]}) if who else response({'error':'Sign in to access your account.'},401)
+        who=user();return response({'email':who[1] if who else None})
     @app.route('/api/state',methods=['GET','PUT'])
     def state():
         who=user()
         if not who:return response({'error':'Sign in to access your account.'},401)
         if request.method=='PUT':
+            # A tab left open on another account must not write into this one.
+            expected=request.headers.get('X-CareerBridge-Account')
+            if expected and unquote(expected)!=who[1]:return response({'error':'Signed in to a different account. Sign in again.'},401)
             try:valid=core.validate_state(request.get_json())
-            except (ValueError,TypeError):return response({'error':'Check profile fields and input limits.'},400)
+            except (ValueError,TypeError,OverflowError):return response({'error':'Check profile fields and input limits.'},400)
             with core.connection() as c:c.execute('UPDATE states SET payload=?,updated=? WHERE user_id=?',(json.dumps(valid),int(time.time()),who[0]))
             return response({'ok':True})
         with core.connection() as c:row=c.execute('SELECT payload FROM states WHERE user_id=?',(who[0],)).fetchone()

@@ -27,6 +27,31 @@ class FullProjectTests(unittest.TestCase):
   self.register(self.a)
   for i in range(10):self.assertEqual(self.b.post('/api/auth/login',json={'email':'first@example.com','password':'wrong-password-123'},headers=self.h).status_code,401)
   self.assertEqual(self.b.post('/api/auth/login',json={'email':'first@example.com','password':'wrong-password-123'},headers=self.h).status_code,429)
+ def test_malformed_input_is_rejected_without_server_error(self):
+  raw=lambda method,url,body:getattr(self.a,method)(url,data=body,content_type='application/json',headers=self.h).status_code
+  self.assertEqual(raw('post','/api/auth/register','{"email":"a\\ud800@b.co","password":"1234567890"}'),400)
+  self.assertEqual(raw('post','/api/auth/register','{"email":"a@b.co","password":"\\ud800234567890"}'),400)
+  self.register(self.a);s=self.a.get('/api/state').json
+  s['profile']['cgpa']=10**400;self.assertEqual(raw('put','/api/state',json.dumps(s)),400)
+  s['profile']['cgpa']=8;s['resume']='x'*30001;self.assertEqual(raw('put','/api/state',json.dumps(s)),400)
+ def test_stale_tab_cannot_write_into_another_account(self):
+  self.register(self.a);s=self.a.get('/api/state').json;s['resume']='Written by first'
+  self.register(self.a,'second@example.com')
+  self.assertEqual(self.a.put('/api/state',json=s,headers={**self.h,'X-CareerBridge-Account':'first%40example.com'}).status_code,401)
+  self.assertEqual(self.a.get('/api/state').json['resume'],'')
+  self.assertEqual(self.a.put('/api/state',json=s,headers={**self.h,'X-CareerBridge-Account':'second%40example.com'}).status_code,200)
+ def test_me_reports_guest_and_signed_in_user(self):
+  r=self.a.get('/api/auth/me');self.assertEqual((r.status_code,r.json),(200,{'email':None}))
+  self.register(self.a);self.assertEqual(self.a.get('/api/auth/me').json,{'email':'first@example.com'})
+ def test_frontend_and_backend_career_lists_match(self):
+  from backend import core
+  text=(core.ROOT/'dist'/'data.js').read_text(encoding='utf-8');start=text.index('const ROLES = ')+len('const ROLES = ')
+  self.assertEqual([(r['name'],r['domain'],r['skills']) for r in json.loads(text[start:text.index('];',start)+1])],core.ROLES)
+ def test_target_city_and_career_answers(self):
+  self.register(self.a);s=self.a.get('/api/state').json
+  s.update(target='Embedded Engineer',city='Pune',saved=[6],answers={'Embedded Engineer-2':'Small buffers'});self.assertEqual(self.a.put('/api/state',json=s,headers=self.h).status_code,200);self.assertEqual(self.a.get('/api/state').json,s)
+  for bad in ({'target':'Pilot'},{'target':[]},{'city':'x'*61},{'saved':[7]},{'answers':{'Pilot-0':'x'}}):self.assertEqual(self.a.put('/api/state',json={**s,**bad},headers=self.h).status_code,400)
+  old={k:v for k,v in s.items() if k not in ('target','city')};self.assertEqual(self.a.put('/api/state',json=old,headers=self.h).status_code,200)
  def test_assets_and_private_files(self):
   r=self.a.get('/');self.assertEqual(r.status_code,200);r.close();r=self.a.get('/backend.js');self.assertEqual(r.status_code,200);r.close();self.assertEqual(self.a.get('/backend/data/careerbridge.sqlite3').status_code,404);self.assertEqual(self.a.get('/../wsgi.py').status_code,404)
  def test_passwords_and_tokens_not_stored_plaintext(self):

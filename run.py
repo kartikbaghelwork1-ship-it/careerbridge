@@ -9,6 +9,9 @@ if not python.exists():
 check=subprocess.run([str(python),'-c','import flask'],capture_output=True)
 if check.returncode:
  print('Installing project dependencies…',flush=True);subprocess.run([str(python),'-m','pip','install','-r',str(root/'requirements.txt')],check=True)
-print('Open http://127.0.0.1:8000 in your browser. Press Ctrl+C to stop.',flush=True)
+port=os.environ.get('PORT','8000')
+print(f'Open http://127.0.0.1:{port} in your browser. Press Ctrl+C to stop.',flush=True)
 try:subprocess.run([str(python),str(root/'backend/server.py')],cwd=root,check=True)
 except KeyboardInterrupt:pass
+except subprocess.CalledProcessError as error:
+ sys.exit(f'Server stopped. If port {port} is busy, set PORT to another number and run again. (exit {error.returncode})')

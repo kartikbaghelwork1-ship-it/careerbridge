@@ -7,8 +7,19 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DB = Path(os.environ.get('CAREERBRIDGE_DB', ROOT / 'backend' / 'data' / 'careerbridge.sqlite3'))
 PORT = int(os.environ.get('PORT', '8000'))
-DEFAULT = {'profile': {'name':'Aarav Sharma','degree':'B.Tech · Computer Science','year':'3','cgpa':8.2,'interest':'Software development','skills':'JavaScript, HTML, CSS, Python, Git','hours':6}, 'tasks':[], 'saved':[], 'resume':'', 'answers':{}}
-ROLES = [('Frontend Developer','Software development',['HTML','CSS','JavaScript','React','Git','Testing']),('Data Analyst','Data & analytics',['Python','SQL','Excel','Statistics','Visualization','Communication']),('UX Designer','Design',['Figma','Research','Prototyping','Accessibility','Communication','Testing']),('Backend Developer','Software development',['Python','SQL','APIs','Git','Testing','Databases'])]
+DEFAULT = {'profile': {'name':'Aarav Sharma','degree':'B.Tech · Computer Science','year':'3','cgpa':8.2,'interest':'Software development','skills':'JavaScript, HTML, CSS, Python, Git','hours':6}, 'tasks':[], 'saved':[], 'resume':'', 'answers':{}, 'target':'', 'city':''}
+# Keep in step with ROLES in dist/data.js; tests compare the two.
+ROLES = [
+    ('Frontend Developer','Software development',['HTML','CSS','JavaScript','React','Git','Testing']),
+    ('Data Analyst','Data & analytics',['Python','SQL','Excel','Statistics','Visualization','Communication']),
+    ('UX Designer','Design',['Figma','Research','Prototyping','Accessibility','Communication','Testing']),
+    ('Backend Developer','Software development',['Python','SQL','APIs','Databases','Git','Testing']),
+    ('Embedded Engineer','Electronics & hardware',['C++','Circuits','Arduino','PCB design','Git','Testing']),
+    ('Mechanical Engineer','Mechanical & manufacturing',['CAD','Mechanics','Materials','Manufacturing','Simulation','Communication']),
+]
+JOB_IDS = range(1, 7)
+# Four common interview questions, then three for each career ("Data Analyst-0").
+ANSWER_KEYS = {str(i) for i in range(4)} | {f'{role[0]}-{i}' for role in ROLES for i in range(3)}
 
 from contextlib import contextmanager
 
@@ -38,7 +49,7 @@ def validate_state(data):
     p=data.get('profile')
     if not isinstance(p,dict): raise ValueError('Profile is required.')
     for key,limit in [('name',70),('degree',100),('skills',1500)]:
-        if not isinstance(p.get(key),str) or not p[key].strip() or len(p[key])>limit: raise ValueError('Invalid '+key+'.')
+        if not isinstance(p.get(key),str) or (key!='skills' and not p[key].strip()) or len(p[key])>limit: raise ValueError('Invalid '+key+'.')
     if p.get('year') not in ['1','2','3','4','Graduate']: raise ValueError('Invalid study year.')
     if p.get('interest') not in [x[1] for x in ROLES]: raise ValueError('Invalid interest.')
     for key,low,high in [('cgpa',0,10),('hours',1,40)]:
@@ -46,10 +57,13 @@ def validate_state(data):
         if isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v) or not low<=v<=high: raise ValueError('Invalid '+key+'.')
     tasks=data.get('tasks',[]); saved=data.get('saved',[]); answers=data.get('answers',{}); resume=data.get('resume','')
     if not isinstance(tasks,list) or len(tasks)>100 or any(not isinstance(x,str) or len(x)>100 for x in tasks): raise ValueError('Invalid progress.')
-    if not isinstance(saved,list) or len(saved)>4 or any(type(x)!=int or x not in [1,2,3,4] for x in saved): raise ValueError('Invalid saved opportunities.')
+    if not isinstance(saved,list) or len(saved)>len(JOB_IDS) or any(type(x)!=int or x not in JOB_IDS for x in saved): raise ValueError('Invalid saved opportunities.')
     if not isinstance(resume,str) or len(resume)>30000: raise ValueError('Resume exceeds 30,000 characters.')
-    if not isinstance(answers,dict) or any(k not in ['0','1','2','3'] or not isinstance(v,str) or len(v)>10000 for k,v in answers.items()): raise ValueError('Invalid interview answers.')
-    return {'profile':{k:p[k] for k in DEFAULT['profile']},'tasks':list(dict.fromkeys(tasks)),'saved':list(dict.fromkeys(saved)),'resume':resume,'answers':answers}
+    if not isinstance(answers,dict) or any(k not in ANSWER_KEYS or not isinstance(v,str) or len(v)>10000 for k,v in answers.items()): raise ValueError('Invalid interview answers.')
+    target=data.get('target',''); city=data.get('city','')
+    if target!='' and target not in [x[0] for x in ROLES]: raise ValueError('Invalid career.')
+    if not isinstance(city,str) or len(city)>60: raise ValueError('Invalid city.')
+    return {'profile':{k:p[k] for k in DEFAULT['profile']},'tasks':list(dict.fromkeys(tasks)),'saved':list(dict.fromkeys(saved)),'resume':resume,'answers':answers,'target':target,'city':city}
 
 def recommendations(data):
     p=validate_state(data)['profile']; skills={s.strip().lower() for s in p['skills'].split(',')}; result=[]

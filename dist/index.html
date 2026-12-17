@@ -1,1 +1,28 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="CareerBridge — your personal path from campus to career."><title>CareerBridge • Your next chapter</title><link rel="stylesheet" href="style.css"></head><body><aside><a class="brand" href="#home"><span class="logo">c<span>↗</span></span>CareerBridge<span class="dot">.</span></a><div class="workspace">STUDENT WORKSPACE</div><nav id="nav"></nav><div class="side-bottom"><div class="mini-logo">✦</div><strong>A little progress. Every day.</strong><p>Your future starts with the next small step.</p><button data-page="roadmap" class="light">Explore my roadmap ↗</button></div><div class="user"><span class="avatar" id="avatar">AS</span><div><strong id="sidebar-name">Aarav Sharma</strong><small>Your career workspace</small></div></div></aside><div class="shell"><header><span id="breadcrumb">Workspace <span>/</span> Overview</span><div class="header-right"><span class="demo">CAREER WORKSPACE</span><button data-page="profile" class="outline">Edit profile ↗</button></div></header><main id="main"></main><footer>Built for your next chapter. <span>Recommendations use transparent local rules • No live AI or vacancy feed</span></footer></div><div id="toast" role="status"></div><script src="app.js"></script><script src="backend.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="CareerBridge maps engineering careers as train lines. See the skills you have, what comes next, and how to get there.">
+<title>CareerBridge</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffcf1a'/%3E%3Cpath d='M20 12a6 6 0 1 0 0 8M18 14l7-7M20 7h5v5' fill='none' stroke='%2317204a' stroke-width='2.5'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main" onclick="event.preventDefault();document.getElementById('main').focus()">Skip to content</a>
+<header class="topbar">
+  <a class="brand" href="#home">CareerBridge</a>
+  <div class="landing-links"><button class="link" data-scroll="how-it-works">How it works</button><button class="link" data-scroll="questions">Questions</button><a href="#dashboard">Workspace</a></div>
+  <div id="account-controls" class="account-controls"></div>
+</header>
+<div class="shell">
+  <nav id="nav" aria-label="Workspace"></nav>
+  <main id="main" tabindex="-1"></main>
+</div>
+<footer>CareerBridge uses fixed rules, not AI. Check dates, fees and eligibility on each official site.</footer>
+<div id="toast" role="status"></div>
+<script src="data.js"></script><script src="app.js"></script><script src="backend.js"></script>
+</body>
+</html>
