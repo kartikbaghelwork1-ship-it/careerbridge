@@ -8,4 +8,5 @@ COPY wsgi.py .
 USER appuser
 ENV CAREERBRIDGE_DB=/data/careerbridge.sqlite3
 EXPOSE 8000
-CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "1", "--threads", "4", "wsgi:app"]
+# Shell form so $PORT (set by hosts like Render/Railway) is substituted at start; falls back to 8000 locally.
+CMD gunicorn --bind 0.0.0.0:${PORT:-8000} --workers 1 --threads 4 wsgi:app

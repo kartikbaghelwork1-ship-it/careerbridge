@@ -22,8 +22,9 @@ def create_app(db_path=None, testing=False):
         if request.path.startswith('/api/') and request.method in ['POST','PUT']:
             if request.headers.get('X-CareerBridge')!='1' or not request.is_json:return response({'error':'JSON and request header required.'},403)
             origin=request.headers.get('Origin')
-            allowed=core.os.environ.get('APP_ORIGIN',request.host_url.rstrip('/'))
-            if origin and origin.rstrip('/')!=allowed.rstrip('/'):return response({'error':'Request origin rejected.'},403)
+            # APP_ORIGIN may list more than one allowed origin, comma separated (e.g. a bare domain and its www).
+            allowed={o.strip().rstrip('/') for o in core.os.environ.get('APP_ORIGIN',request.host_url).split(',') if o.strip()}
+            if origin and origin.rstrip('/') not in allowed:return response({'error':'Request origin rejected.'},403)
     @app.after_request
     def headers(res):
         res.headers['X-Content-Type-Options']='nosniff';res.headers['Referrer-Policy']='same-origin';res.headers['X-Frame-Options']='SAMEORIGIN'
