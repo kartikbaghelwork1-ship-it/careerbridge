@@ -101,6 +101,7 @@ main>*{min-width:0}
 .career-map .map-start text{font-weight:750}
 .focused .map-line:not(.on){opacity:.16}
 .map-stop{cursor:pointer}
+.map-stop-static .dot{fill:#fff;stroke:var(--ink);stroke-width:4}
 .map-stop .hit{fill:transparent}
 .map-stop .dot{fill:#fff;stroke:var(--ink);stroke-width:4;transform-box:fill-box;transform-origin:center;transition:fill .15s,transform .2s cubic-bezier(.3,1.6,.6,1)}
 .map-stop .tick{fill:none;stroke:var(--ink);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;opacity:0}
@@ -203,12 +204,18 @@ form.panel>button{justify-self:start}
 .hero h1{font-size:clamp(42px,6.2vw,84px);line-height:.95;font-weight:800;font-stretch:78%;letter-spacing:-.02em}
 .hero-text>div{display:grid;gap:20px;font-size:19px}
 .hero .map-panel{border:3px solid var(--ink)}
-.results-section,.how,.faq{width:100%;max-width:1360px;margin-inline:auto;padding:64px 32px 0;display:grid;gap:14px}
-.results-section h2,.how h2,.faq h2{font-size:clamp(30px,3.6vw,44px);font-stretch:84%}
+.features,.how,.faq{width:100%;max-width:1360px;margin-inline:auto;padding:64px 32px 0;display:grid;gap:14px}
+.features h2,.how h2,.faq h2{font-size:clamp(30px,3.6vw,44px);font-stretch:84%}
+.feature-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.feature-grid article{background:var(--sheet);border-radius:12px;padding:22px;display:grid;gap:8px;align-content:start}
+.feature-grid h3{font-size:19px}
+.feature-grid p{color:var(--soft);font-size:15px}
 .how{padding-top:96px;gap:36px}
 .journey{display:grid;grid-template-columns:repeat(5,1fr)}
 .journey li{position:relative;padding:48px 24px 0 0}
 .journey li::before{content:'';position:absolute;top:9px;left:0;right:0;height:10px;background:var(--ink)}
+.journey li.scroll-reveal::before{transform-origin:left;transform:scaleX(0);transition:transform .5s ease var(--reveal-delay,0ms)}
+.journey li.scroll-reveal.is-visible::before{transform:scaleX(1)}
 .journey li::after{content:'';position:absolute;top:0;left:0;width:28px;height:28px;border-radius:50%;border:4px solid var(--ink);background:var(--board)}
 .journey li:last-child::before{right:auto;width:14px}
 .journey strong{font-size:20px}
@@ -222,6 +229,8 @@ details p{padding-bottom:18px}
 .board p{font-size:21px;font-weight:600}
 .board h2{font-size:clamp(48px,9vw,120px);line-height:1;font-weight:800;font-stretch:78%}
 .board .button{margin-top:18px}
+.scroll-reveal{opacity:0;transform:translateY(22px);transition:opacity .6s ease var(--reveal-delay,0ms),transform .6s cubic-bezier(.22,1,.36,1) var(--reveal-delay,0ms)}
+.scroll-reveal.is-visible{opacity:1;transform:translateY(0)}
 footer{padding:24px 32px;color:var(--soft);font-size:15px;text-align:center}
 
 /* Account dialog and toast */
@@ -249,7 +258,8 @@ footer{padding:24px 32px;color:var(--soft);font-size:15px;text-align:center}
   .panel{padding:20px}
   .hero{padding:30px 18px 0}
   .map-panel{padding:14px 0 10px 14px}
-  .results-section,.how,.faq{padding-inline:18px}
+  .features,.how,.faq{padding-inline:18px}
+  .feature-grid{grid-template-columns:repeat(2,1fr)}
   .faq{grid-template-columns:1fr;gap:12px;padding-block:72px}
   .how{padding-top:72px}
   .line-list li{grid-template-columns:1fr auto;gap:10px 16px}
@@ -269,6 +279,7 @@ footer{padding:24px 32px;color:var(--soft);font-size:15px;text-align:center}
 @media(max-width:560px){
   body{font-size:16px}
   .account-controls{gap:10px;font-size:14px;line-height:1.2;text-align:right}
+  .feature-grid{grid-template-columns:1fr}
   .form-grid{grid-template-columns:1fr}
   .rows>li{flex-direction:column;align-items:flex-start;gap:12px}
   .line-pick{display:grid;grid-template-columns:1fr;gap:6px}
